@@ -332,7 +332,7 @@ with st.sidebar:
     st.markdown('<div style="font-weight:700;font-size:0.92rem;margin-bottom:0.25rem;">🔗 Backend Connection</div>', unsafe_allow_html=True)
     u_col, d_col = st.columns([7, 1])
     with u_col:
-        backend_url = st.text_input("FastAPI URL:", value="http://127.0.0.1:8000", label_visibility="collapsed")
+        backend_url = st.text_input("FastAPI URL:", value="https://crystal-voltage-backend.onrender.com", label_visibility="collapsed")
     with d_col:
         st.markdown('<span class="status-dot"></span>', unsafe_allow_html=True)
 
