@@ -31,7 +31,7 @@ if not is_dark:
         "border": "#CBD5E1",
         "card_border": "#C7D2FE",
         "text": "#0F172A",
-        "muted": "#64748B",
+        "muted": "#475569",
         "primary_grad": "linear-gradient(90deg, #3726C8 0%, #4C2AD4 100%)",
         "primary_ink": "#FFFFFF",
         "banner_grad": "linear-gradient(90deg, #271E8A 0%, #3726C8 55%, #4338CA 100%)",
@@ -108,25 +108,77 @@ st.markdown(
             color: {p["muted"]} !important;
         }}
 
+        /* Placeholders */
+        input::placeholder, textarea::placeholder {{
+            color: {p["muted"]} !important;
+            opacity: 0.85 !important;
+        }}
+
         /* Clean inputs & dropdowns */
         .stTextInput input, .stTextArea textarea, .stNumberInput input,
-        div[data-baseweb="input"] > div, div[data-baseweb="select"] > div {{
+        div[data-baseweb="input"], div[data-baseweb="input"] > div,
+        div[data-baseweb="textarea"], div[data-baseweb="textarea"] > div,
+        div[data-baseweb="select"], div[data-baseweb="select"] > div {{
             background-color: {p["input_bg"]} !important;
             color: {p["text"]} !important;
-            border: 1px solid {p["border"]} !important;
+            border-color: {p["border"]} !important;
             border-radius: 8px !important;
         }}
-        div[data-baseweb="select"] span, div[data-baseweb="select"] svg {{
+        .stNumberInput button {{
+            background-color: {p["subtle"]} !important;
+            color: {p["text"]} !important;
+            border-color: {p["border"]} !important;
+        }}
+        .stNumberInput button * {{
             color: {p["text"]} !important;
             fill: {p["text"]} !important;
         }}
-        ul[data-baseweb="menu"], div[data-baseweb="popover"] > div {{
+        div[data-baseweb="select"] span, div[data-baseweb="select"] div, div[data-baseweb="select"] svg {{
+            color: {p["text"]} !important;
+            fill: {p["text"]} !important;
+        }}
+
+        /* Dropdown popover menu & options (light and dark mode) */
+        div[data-baseweb="popover"],
+        div[data-baseweb="popover"] > div,
+        div[data-baseweb="popover"] ul,
+        ul[data-baseweb="menu"] {{
             background-color: {p["card"]} !important;
             color: {p["text"]} !important;
             border: 1px solid {p["border"]} !important;
         }}
-        li[role="option"]:hover {{
+        ul[data-baseweb="menu"] li,
+        li[role="option"],
+        li[role="option"] * {{
+            background-color: {p["card"]} !important;
+            color: {p["text"]} !important;
+        }}
+        li[role="option"]:hover,
+        li[role="option"]:hover *,
+        li[role="option"][aria-selected="true"],
+        li[role="option"][aria-selected="true"] * {{
             background-color: {p["subtle"]} !important;
+            color: {p["text"]} !important;
+        }}
+
+        /* File uploader & expander */
+        [data-testid="stFileUploader"] section,
+        [data-testid="stFileUploader"] section * {{
+            background-color: {p["subtle"]} !important;
+            color: {p["text"]} !important;
+        }}
+        [data-testid="stFileUploader"] button {{
+            background-color: {p["card"]} !important;
+            color: {p["text"]} !important;
+            border: 1px solid {p["border"]} !important;
+        }}
+        [data-testid="stExpander"],
+        [data-testid="stExpander"] summary,
+        [data-testid="stExpander"] summary *,
+        [data-testid="stExpander"] > div {{
+            background-color: {p["card"]} !important;
+            color: {p["text"]} !important;
+            border-color: {p["border"]} !important;
         }}
 
         /* Buttons */
@@ -294,6 +346,9 @@ st.markdown(
             font-size: 0.84rem;
             margin: 0.65rem 0;
         }}
+        .warn-box * {{
+            color: {p["warn_text"]} !important;
+        }}
         .err-box {{
             background-color: {p["err_bg"]};
             border: 1px solid {p["err_border"]};
@@ -304,18 +359,21 @@ st.markdown(
             font-weight: 600;
             margin: 0.65rem 0;
         }}
+        .err-box * {{
+            color: {p["err_text"]} !important;
+        }}
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 MODELS = [
-    {"key": "li_krr", "dataset": "Li-only", "algo": "KRR", "name": "Li-KRR (Kernel Ridge Regression)", "features": 179, "named": False},
-    {"key": "li_svr", "dataset": "Li-only", "algo": "SVR", "name": "Li-SVR (Support Vector Regression)", "features": 80, "named": False},
-    {"key": "li_dnn", "dataset": "Li-only", "algo": "DNN", "name": "Li-DNN (Deep Neural Network)", "features": 645, "named": False},
+    {"key": "li_krr", "dataset": "Li-only", "algo": "KRR", "name": "Li-KRR (Kernel Ridge Regression)", "features": 179, "named": True},
+    {"key": "li_svr", "dataset": "Li-only", "algo": "SVR", "name": "Li-SVR (Support Vector Regression)", "features": 80, "named": True},
+    {"key": "li_dnn", "dataset": "Li-only", "algo": "DNN", "name": "Li-DNN (Deep Neural Network)", "features": 645, "named": True},
     {"key": "mixed_krr", "dataset": "Mixed-ion", "algo": "KRR", "name": "Mixed-KRR (Kernel Ridge Regression)", "features": 100, "named": True},
-    {"key": "mixed_svr", "dataset": "Mixed-ion", "algo": "SVR", "name": "Mixed-SVR (Support Vector Regression)", "features": 117, "named": False},
-    {"key": "mixed_dnn", "dataset": "Mixed-ion", "algo": "DNN", "name": "Mixed-DNN (Deep Neural Network)", "features": 80, "named": False},
+    {"key": "mixed_svr", "dataset": "Mixed-ion", "algo": "SVR", "name": "Mixed-SVR (Support Vector Regression)", "features": 117, "named": True},
+    {"key": "mixed_dnn", "dataset": "Mixed-ion", "algo": "DNN", "name": "Mixed-DNN (Deep Neural Network)", "features": 80, "named": True},
 ]
 
 # --- SIDEBAR ---
@@ -468,19 +526,26 @@ with tab1:
                     with st.spinner("Running prediction..."):
                         try:
                             base = backend_url.rstrip("/")
-                            payload = {"model": selected_model["key"], "features": feature_vector}
+                            payload = {
+                                "model": selected_model["key"],
+                                "features": feature_vector,
+                                "working_ion": working_ion,
+                                "formula": formula,
+                            }
                             if selected_model["named"]:
                                 f_r = requests.get(f"{base}/models/{selected_model['key']}/features", timeout=3)
                                 if f_r.status_code == 200:
                                     f_names = f_r.json().get("feature_names", [])
                                     if len(f_names) == len(feature_vector):
-                                        payload = {"model": selected_model["key"], "feature_map": dict(zip(f_names, feature_vector))}
+                                        f_map = dict(zip(f_names, feature_vector))
+                                        if "working_ion" in f_map:
+                                            f_map["working_ion"] = working_ion
+                                        payload["feature_map"] = f_map
 
                             resp = requests.post(f"{base}/predict", json=payload, timeout=10)
                             if resp.status_code == 200:
                                 data = resp.json()
                                 pred_v = float(data.get("predicted_voltage_v", 0.0))
-                                aligned = bool(data.get("aligned_by_name", False))
 
                                 st.markdown(
                                     f'<div class="voltage-panel">'
@@ -489,7 +554,6 @@ with tab1:
                                     f'<div class="success-chip">✓ Prediction Successful!</div>'
                                     f'</div>'
                                     f'<div style="font-weight:700;font-size:0.9rem;margin-bottom:0.3rem;">ⓘ Additional Info</div>'
-                                    f'<div class="info-row"><span>Name Alignment:</span><span class="{"pill-blue" if aligned else "pill-pink"}">{"✓ True" if aligned else "✕ False"}</span></div>'
                                     f'<div class="info-row"><span>Model Used:</span><span class="pill-blue">{selected_model["name"].split(" ")[0]}</span></div>'
                                     f'<div class="info-row"><span>Dataset:</span><span class="pill-blue">{selected_model["dataset"]}</span></div>'
                                     f'<div class="note-box"><strong>📊 Note</strong><br>Voltage prediction is based on ML model screening and may not always match real battery values.</div>',
@@ -599,38 +663,38 @@ with tab2:
             st.plotly_chart(profile, use_container_width=True)
 
             st.markdown(
-    f'<div style="color:{p["text"]};font-size:0.86rem;font-weight:500;'
-    f'background:{p["subtle"]};border:1px solid {p["border"]};'
-    f'border-radius:8px;padding:0.55rem 0.85rem;margin-top:0.35rem;">'
-    f'Metrics compiled across the 6-model inventory (<code>li_krr</code>, <code>li_svr</code>, '
-    f'<code>li_dnn</code>, <code>mixed_krr</code>, <code>mixed_svr</code>, and <code>mixed_dnn</code>) '
-    f'from your recorded evaluation outputs and CSV logs.'
-    f'</div>',
-    unsafe_allow_html=True,
-)
-        with tab3:
-          t1, t2 = st.columns([1, 1.25], gap="large")
-        with t1:
-         with st.container(border=True):
-              st.subheader("Base Paper & 6-Model Setup")
-              st.caption("Joshi et al., ACS Appl. Mater. Interfaces (2019)")
-              st.markdown(
+                f'<div style="color:{p["text"]};font-size:0.86rem;font-weight:500;'
+                f'background:{p["subtle"]};border:1px solid {p["border"]};'
+                f'border-radius:8px;padding:0.55rem 0.85rem;margin-top:0.35rem;">'
+                f'Metrics compiled across the 6-model inventory (<code>li_krr</code>, <code>li_svr</code>, '
+                f'<code>li_dnn</code>, <code>mixed_krr</code>, <code>mixed_svr</code>, and <code>mixed_dnn</code>) '
+                f'from your recorded evaluation outputs and CSV logs.'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+with tab3:
+    t1, t2 = st.columns([1, 1.25], gap="large")
+    with t1:
+        with st.container(border=True):
+            st.subheader("Base Paper & 6-Model Setup")
+            st.caption("Joshi et al., ACS Appl. Mater. Interfaces (2019)")
+            st.markdown(
                 "Screens metal-ion battery electrode voltages using ML models trained on Materials Project "
                 "descriptors across **Li-only** (`li_krr`, `li_svr`, `li_dnn`) "
                 "and **Mixed-ion** (`mixed_krr`, `mixed_svr`, `mixed_dnn`)."
-                 )
-        with t2:
-         with st.container(border=True):
+            )
+    with t2:
+        with st.container(border=True):
             st.subheader("Verified Metrics & 6-Model Inventory")
             res_df = pd.DataFrame(
-    [
-        {"Model": "li_krr", "Dataset": "Li-only", "Features": 179, "MAE": "0.2834", "RMSE": "0.4844", "R²": "0.8762"},
-        {"Model": "li_svr", "Dataset": "Li-only", "Features": 80, "MAE": "0.4397", "RMSE": "0.6363", "R²": "0.6623"},
-        {"Model": "li_dnn", "Dataset": "Li-only", "Features": 645, "MAE": "0.4863", "RMSE": "0.9512", "R²": "0.5656"},
-        {"Model": "mixed_krr", "Dataset": "Mixed-ion", "Features": 100, "MAE": "0.6139", "RMSE": "1.4354", "R²": "0.5146"},
-        {"Model": "mixed_svr", "Dataset": "Mixed-ion", "Features": 117, "MAE": "0.7500", "RMSE": "1.3402", "R²": "0.4918"},
-        {"Model": "mixed_dnn", "Dataset": "Mixed-ion", "Features": 80, "MAE": "0.2537", "RMSE": "0.4989", "R²": "0.9211"},
-    ]
-)
+                [
+                    {"Model": "li_krr", "Dataset": "Li-only", "Features": 179, "MAE": "0.2834", "RMSE": "0.4844", "R²": "0.8762"},
+                    {"Model": "li_svr", "Dataset": "Li-only", "Features": 80, "MAE": "0.4397", "RMSE": "0.6363", "R²": "0.6623"},
+                    {"Model": "li_dnn", "Dataset": "Li-only", "Features": 645, "MAE": "0.4863", "RMSE": "0.9512", "R²": "0.5656"},
+                    {"Model": "mixed_krr", "Dataset": "Mixed-ion", "Features": 100, "MAE": "0.6139", "RMSE": "1.4354", "R²": "0.5146"},
+                    {"Model": "mixed_svr", "Dataset": "Mixed-ion", "Features": 117, "MAE": "0.7500", "RMSE": "1.3402", "R²": "0.4918"},
+                    {"Model": "mixed_dnn", "Dataset": "Mixed-ion", "Features": 80, "MAE": "0.2537", "RMSE": "0.4989", "R²": "0.9211"},
+                ]
+            )
             st.dataframe(res_df, use_container_width=True, hide_index=True)
-                   
