@@ -1,0 +1,10 @@
+﻿fastapi
+uvicorn
+requests
+streamlit
+pandas
+numpy
+plotly
+scikit-learn
+joblib
+tensorflow
