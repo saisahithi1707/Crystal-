@@ -1,3 +1,4 @@
+import os
 import base64
 import json
 from pathlib import Path
@@ -527,10 +528,9 @@ with st.sidebar:
         f'</div>',
         unsafe_allow_html=True,
     )
-
     st.markdown(f'<div style="font-weight:800;font-size:0.88rem;color:{p["text"]};margin-bottom:0.25rem;">Backend Connection</div>', unsafe_allow_html=True)
-    backend_url = st.text_input("Backend URL", value="http://127.0.0.1:8000", label_visibility="collapsed")
-
+    default_backend = os.getenv("BACKEND_URL", "http://127.0.0.1:8000")
+    backend_url = st.text_input("Backend URL", value=default_backend, label_visibility="collapsed")
     if st.button("Check Backend Status", width="stretch"):
         try:
             r = requests.get(f"{backend_url.rstrip('/')}/models", timeout=3)
