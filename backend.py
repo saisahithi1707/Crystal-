@@ -3,12 +3,13 @@ import logging
 import os
 from typing import Any, Callable, Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, model_validator
 import joblib
 import numpy as np
 import pandas as pd
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, model_validator
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("battery_voltage_api")
 
@@ -35,7 +36,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         "model_files": ["mixed_krr_pipeline.joblib", "krr_mixed_model.pkl", "krr_mixed.pkl", "krr_model.pkl"],
         "scaler_files": [],
         "feature_names_files": [],
-        "use_fallback_scaler": False,
         "dict_estimator_keys": ["krr", "pipeline", "model"],
         "metrics": {},
     },
@@ -46,7 +46,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         "model_files": ["mixed_dnn/experiment2_DNN_model.keras"],
         "scaler_files": ["../preprocessing/mixed_scaler.pkl", "scaler_X_mixed.pkl"],
         "feature_names_files": [],
-        "use_fallback_scaler": True,
         "dict_estimator_keys": ["dnn", "model"],
         "metrics": {},
     },
@@ -57,7 +56,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         "model_files": ["svr_best_model.pkl", "svr_mixed_model.pkl", "svr_model.pkl"],
         "scaler_files": [],
         "feature_names_files": [],
-        "use_fallback_scaler": False,
         "dict_estimator_keys": ["svr", "model"],
         "metrics": {},
     },
@@ -68,7 +66,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         "model_files": ["krr_li_only.pkl", "krr_li_only_model.pkl"],
         "scaler_files": [],
         "feature_names_files": [],
-        "use_fallback_scaler": False,
         "dict_estimator_keys": ["krr", "model"],
         "metrics": {"r2": 0.8762, "mae": 0.2834, "rmse": 0.4844},
     },
@@ -79,7 +76,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         "model_files": ["li_dnn/model/model.keras"],
         "scaler_files": ["li_dnn/model/preprocessor.pkl"],
         "feature_names_files": ["li_dnn/model/features.json"],
-        "use_fallback_scaler": False,
         "dict_estimator_keys": ["dnn", "model"],
         "metrics": {},
     },
@@ -90,7 +86,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         "model_files": ["svr_li_model.pkl", "svr_li_only.pkl", "svr_model.pkl"],
         "scaler_files": ["../preprocessing/mixed_scaler.pkl", "scaler_X_mixed.pkl"],
         "feature_names_files": [],
-        "use_fallback_scaler": True,
         "dict_estimator_keys": ["svr", "model"],
         "metrics": {},
     },
@@ -105,7 +100,6 @@ MODEL_SPECS: dict[ModelKey, dict[str, Any]] = {
         ],
         "scaler_files": [],
         "feature_names_files": [],
-        "use_fallback_scaler": False,
         "dict_estimator_keys": ["hybrid", "model"],
         "metrics": {"r2": 0.7034, "mae": 0.4046, "rmse": 0.5964},
     },
@@ -315,43 +309,41 @@ def _load_scaler_artifact(path: str, expected_features: int) -> Any:
     return None
 
 
-def _extract_model_and_scaler(
+def _extract_model_and_scalers(
     raw_obj: Any,
     dict_keys: list[str],
-    fallback_scaler_path: str | None,
-    use_fallback_scaler: bool,
+    scaler_path: str | None,
     expected_features: int,
 ):
     scaler = None
-    if fallback_scaler_path and os.path.exists(fallback_scaler_path):
-        scaler = _load_scaler_artifact(fallback_scaler_path, expected_features)
-    elif use_fallback_scaler:
-        for candidate_path in (
-            os.path.join(PREPROC_DIR, "mixed_scaler.pkl"),
-            os.path.join(MODELS_DIR, "scaler_X_mixed.pkl"),
-        ):
-            if os.path.exists(candidate_path):
-                scaler = _load_scaler_artifact(candidate_path, expected_features)
-                if scaler is not None:
-                    break
+    target_scaler = None
+
+    if scaler_path and os.path.exists(scaler_path):
+        scaler = _load_scaler_artifact(scaler_path, expected_features)
 
     if isinstance(raw_obj, dict):
         if "scaler" in raw_obj and raw_obj["scaler"] is not None:
             if _has_expected_features(raw_obj["scaler"], expected_features):
                 scaler = raw_obj["scaler"]
 
+        for y_key in ("y_scaler", "target_scaler", "scaler_y"):
+            candidate_y = raw_obj.get(y_key)
+            if candidate_y is not None and hasattr(candidate_y, "inverse_transform"):
+                target_scaler = candidate_y
+                break
+
         hybrid = _build_hybrid_estimator(raw_obj)
         if hybrid is not None:
-            return hybrid, scaler
+            return hybrid, scaler, target_scaler
 
         estimator = None
         for k in dict_keys:
             if k in raw_obj and raw_obj[k] is not None:
                 estimator = raw_obj[k]
                 break
-        return estimator, scaler
+        return estimator, scaler, target_scaler
 
-    return raw_obj, scaler
+    return raw_obj, scaler, target_scaler
 
 
 def _load_raw_artifact(path: str) -> Any:
@@ -361,6 +353,8 @@ def _load_raw_artifact(path: str) -> Any:
 
         return keras.models.load_model(path, compile=False)
     return joblib.load(path)
+
+
 def _patch_sklearn_compat(obj: Any, visited: set[int] | None = None) -> None:
     if obj is None or isinstance(obj, (str, bytes, int, float, bool, np.ndarray)):
         return
@@ -389,6 +383,7 @@ def _patch_sklearn_compat(obj: Any, visited: set[int] | None = None) -> None:
             except Exception:
                 pass
 
+
 def load_all_models() -> dict[ModelKey, dict[str, Any]]:
     registry: dict[ModelKey, dict[str, Any]] = {}
     for key, spec in MODEL_SPECS.items():
@@ -408,6 +403,7 @@ def load_all_models() -> dict[ModelKey, dict[str, Any]]:
             "metrics": spec.get("metrics", {}),
             "model": None,
             "scaler": None,
+            "target_scaler": None,
             "error": None,
         }
 
@@ -422,11 +418,10 @@ def load_all_models() -> dict[ModelKey, dict[str, Any]]:
                 raw_obj, spec.get("feature_names_files", [])
             )
             _patch_sklearn_compat(raw_obj)
-            estimator, scaler = _extract_model_and_scaler(
+            estimator, scaler, target_scaler = _extract_model_and_scalers(
                 raw_obj,
                 spec.get("dict_estimator_keys", ["model"]),
                 scaler_path,
-                bool(spec.get("use_fallback_scaler", True)),
                 expected_features,
             )
 
@@ -451,14 +446,16 @@ def load_all_models() -> dict[ModelKey, dict[str, Any]]:
 
             entry["model"] = estimator
             entry["scaler"] = scaler
+            entry["target_scaler"] = target_scaler
             entry["loaded"] = True
             logger.info(
-                "Loaded %s (%d features, named_cols=%d) from %s (has_scaler=%s)",
+                "Loaded %s (%d features, named_cols=%d) from %s (has_scaler=%s, has_y_scaler=%s)",
                 key,
                 expected_features,
                 len(entry["feature_names"]) if entry["feature_names"] else 0,
                 model_path,
                 scaler is not None,
+                target_scaler is not None,
             )
         except Exception as exc:
             entry["error"] = str(exc)
@@ -470,7 +467,7 @@ def load_all_models() -> dict[ModelKey, dict[str, Any]]:
 
 app = FastAPI(
     title="Metal-Ion Battery Voltage Prediction API",
-    version="2.4.0",
+    version="2.5.0",
 )
 
 app.add_middleware(
@@ -511,12 +508,11 @@ class PredictionResponse(BaseModel):
     algorithm: str
     predicted_voltage_v: float
     features_used: int
-    aligned_by_name: bool = False
 
 
 @app.get("/")
 def root():
-    return {"message": "Metal-Ion Battery Voltage Prediction API", "version": "2.4.0"}
+    return {"message": "Metal-Ion Battery Voltage Prediction API", "version": "2.5.0"}
 
 
 @app.get("/health")
@@ -594,14 +590,23 @@ def predict(payload: PredictionRequest):
     try:
         x_2d = arr.reshape(1, -1)
         if entry["feature_names"] and len(entry["feature_names"]) == x_2d.shape[1]:
-           x_in: Any = pd.DataFrame(x_2d, columns=entry["feature_names"])
+            x_in: Any = pd.DataFrame(x_2d, columns=entry["feature_names"])
         else:
-          x_in = x_2d
+            x_in = x_2d
+
         if entry["scaler"] is not None:
             x_in = entry["scaler"].transform(x_in)
 
         pred = entry["model"].predict(x_in)
-        voltage = float(np.asarray(pred).reshape(-1)[0])
+        pred_arr = np.asarray(pred, dtype=np.float64)
+
+        if entry["target_scaler"] is not None:
+            pred_arr = np.asarray(
+                entry["target_scaler"].inverse_transform(pred_arr.reshape(-1, 1)),
+                dtype=np.float64,
+            )
+
+        voltage = float(pred_arr.reshape(-1)[0])
         if not np.isfinite(voltage):
             raise ValueError("Non-finite prediction returned.")
 
@@ -611,7 +616,6 @@ def predict(payload: PredictionRequest):
             algorithm=entry["algorithm"],
             predicted_voltage_v=round(voltage, 4),
             features_used=expected_len,
-            aligned_by_name=aligned_by_name,
         )
     except HTTPException:
         raise
